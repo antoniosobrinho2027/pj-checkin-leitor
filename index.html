@@ -1,0 +1,641 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>PJ Check-in - Recepção</title>
+
+  <!-- Biblioteca de leitura de QR Code -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f2;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 20px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 3px 15px #ccc;
+      text-align: center;
+    }
+
+    h2 {
+      color: #245b43;
+      margin-bottom: 5px;
+    }
+
+    .subtitulo {
+      color: #777;
+      margin-bottom: 25px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 17px;
+      text-align: center;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      background: #245b43;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+
+    .secundario {
+      background: #555;
+    }
+
+    .painel {
+      display: none;
+    }
+
+    #reader {
+      width: 100%;
+      margin: 20px auto;
+    }
+
+    .participante {
+      display: none;
+      background: #f1f5f2;
+      border: 1px solid #d4e4d8;
+      padding: 18px;
+      border-radius: 10px;
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    .participante h3 {
+      color: #245b43;
+      text-align: center;
+    }
+
+    .dado {
+      margin: 12px 0;
+      line-height: 1.5;
+    }
+
+    .status {
+      text-align: center;
+      font-weight: bold;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 15px;
+    }
+
+    .pendente {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .presente {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .mensagem {
+      margin-top: 15px;
+      font-weight: bold;
+      padding: 12px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .erro {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .sucesso {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .observacao {
+      color: #777;
+      font-size: 13px;
+      margin-top: 20px;
+    }
+
+    #btnConfirmar {
+      background: #218838;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h2>PASTORAL DA JUVENTUDE</h2>
+    <p class="subtitulo">PJ CHECK-IN | RECEPÇÃO</p>
+
+    <!-- ACESSO POR PIN -->
+
+    <div id="login">
+
+      <h3>Acesso da recepção</h3>
+
+      <p>Digite o PIN autorizado para continuar.</p>
+
+      <input
+        type="password"
+        id="pin"
+        placeholder="Digite o PIN"
+        inputmode="numeric"
+        autocomplete="off"
+      >
+
+      <button id="btnEntrar" onclick="entrar()">
+        ACESSAR PAINEL
+      </button>
+
+    </div>
+
+    <!-- PAINEL DE CHECK-IN -->
+
+    <div id="painel" class="painel">
+
+      <h3>Leitor de QR Code</h3>
+
+      <p>Aponte a câmera para o QR Code do participante.</p>
+
+      <div id="reader"></div>
+
+      <hr>
+
+      <p><strong>Ou digite o código manualmente:</strong></p>
+
+      <input
+        type="text"
+        id="codigoManual"
+        placeholder="Cole o link ou token do ingresso"
+      >
+
+      <button onclick="validarManual()">
+        VALIDAR INGRESSO
+      </button>
+
+      <!-- DADOS DO PARTICIPANTE -->
+
+      <div id="dadosParticipante" class="participante">
+
+        <h3>INGRESSO IDENTIFICADO</h3>
+
+        <div class="dado">
+          <strong>Nome:</strong>
+          <span id="nome"></span>
+        </div>
+
+        <div class="dado">
+          <strong>Identificação:</strong>
+          <span id="identificacao"></span>
+        </div>
+
+        <div class="dado">
+          <strong>Evento:</strong>
+          <span id="evento"></span>
+        </div>
+
+        <div id="status" class="status"></div>
+
+        <button
+          id="btnConfirmar"
+          onclick="confirmar()"
+        >
+          CONFIRMAR PRESENÇA
+        </button>
+
+      </div>
+
+      <div id="mensagem" class="mensagem"></div>
+
+      <button
+        class="secundario"
+        onclick="novoCheckin()"
+      >
+        NOVA LEITURA
+      </button>
+
+      <p class="observacao">
+        Sistema de controle de presença da Pastoral da Juventude.
+      </p>
+
+    </div>
+
+  </div>
+
+  <script>
+
+    let tokenAtual = '';
+    let scanner = null;
+    let processando = false;
+
+    // Endereço da API do Google Apps Script.
+    const API_URL = 'https://script.google.com/macros/s/AKfycbw_rMKvTarvSTMIoct2M9AaT5hl2_gafETVZoA_ZupLanD155z5YCVcI2R2OdWs5V0h/exec';
+
+    let contadorCallback = 0;
+    let sessaoRecepcao = '';
+
+    // Faz chamadas JSONP para o Apps Script.
+    function chamarAPI(parametros) {
+      return new Promise(function(resolve, reject) {
+        const nomeCallback = 'pjCallback' + Date.now() + (++contadorCallback);
+        const script = document.createElement('script');
+        const consulta = new URLSearchParams({
+          api: '1',
+          ...parametros,
+          callback: nomeCallback
+        });
+
+        let finalizado = false;
+
+        function limpar() {
+          if (finalizado) return;
+          finalizado = true;
+          clearTimeout(temporizador);
+          script.remove();
+          delete window[nomeCallback];
+        }
+
+        window[nomeCallback] = function(resposta) {
+          limpar();
+          resolve(resposta);
+        };
+
+        script.onerror = function() {
+          limpar();
+          reject(new Error('Não foi possível comunicar com o servidor. Verifique a internet e tente novamente.'));
+        };
+
+        const temporizador = setTimeout(function() {
+          limpar();
+          reject(new Error('O servidor demorou para responder. Tente novamente.'));
+        }, 15000);
+
+        script.src = API_URL + '?' + consulta.toString();
+        document.head.appendChild(script);
+      });
+    }
+
+    // Gera o mesmo SHA-256 em Base64 URL-safe esperado pelo Apps Script.
+    async function gerarProva(pin, nonce) {
+      if (!window.crypto || !crypto.subtle) {
+        throw new Error('Este navegador não oferece criptografia segura. Abra a página pelo GitHub Pages usando HTTPS.');
+      }
+
+      const texto = new TextEncoder().encode(pin + ':' + nonce);
+      const resumo = await crypto.subtle.digest('SHA-256', texto);
+      const bytes = new Uint8Array(resumo);
+      let binario = '';
+
+      bytes.forEach(function(byte) {
+        binario += String.fromCharCode(byte);
+      });
+
+      return btoa(binario)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    }
+
+    // ==================================
+    // ENTRAR NO SISTEMA
+    // ==================================
+
+    async function entrar() {
+      const pin = document.getElementById('pin').value.trim();
+      if (!pin) {
+        alert('Digite o PIN da recepção.');
+        return;
+      }
+
+      const botao = document.getElementById('btnEntrar');
+      botao.disabled = true;
+      botao.innerText = 'VERIFICANDO...';
+
+      try {
+        const desafio = await chamarAPI({ action: 'desafio' });
+        if (!desafio || !desafio.sucesso || !desafio.nonce) {
+          throw new Error(desafio && desafio.mensagem ? desafio.mensagem : 'Não foi possível iniciar a autenticação.');
+        }
+
+        const prova = await gerarProva(pin, desafio.nonce);
+        const resultado = await chamarAPI({
+          action: 'login',
+          nonce: desafio.nonce,
+          prova: prova
+        });
+
+        if (!resultado || !resultado.sucesso || !resultado.sessao) {
+          alert(resultado && resultado.mensagem ? resultado.mensagem : 'PIN incorreto. Tente novamente.');
+          return;
+        }
+
+        sessaoRecepcao = resultado.sessao;
+        document.getElementById('login').style.display = 'none';
+        document.getElementById('painel').style.display = 'block';
+        iniciarCamera();
+      } catch (erro) {
+        alert('Erro ao verificar o acesso: ' + erro.message);
+      } finally {
+        botao.disabled = false;
+        botao.innerText = 'ACESSAR PAINEL';
+      }
+    }
+
+    // ==================================
+    // INICIAR CÂMERA
+    // ==================================
+
+    function iniciarCamera() {
+
+      const elemento = document.getElementById('reader');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        mostrarMensagem(
+          'Biblioteca de leitura não carregada. Verifique a internet.',
+          'erro'
+        );
+        return;
+      }
+
+      scanner = new Html5Qrcode('reader');
+
+      Html5Qrcode.getCameras()
+        .then(function(cameras) {
+
+          if (!cameras || cameras.length === 0) {
+            mostrarMensagem(
+              'Nenhuma câmera encontrada no dispositivo.',
+              'erro'
+            );
+            return;
+          }
+
+          const camera =
+            cameras.find(c => /back|traseira|environment/i.test(c.label))
+            || cameras[cameras.length - 1];
+
+          scanner.start(
+            camera.id,
+            {
+              fps: 10,
+              qrbox: {
+                width: 230,
+                height: 230
+              }
+            },
+            function(textoLido) {
+
+              if (processando) return;
+
+              processando = true;
+
+              const token = extrairToken(textoLido);
+
+              if (!token) {
+                processando = false;
+                mostrarMensagem(
+                  'QR Code não reconhecido.',
+                  'erro'
+                );
+                return;
+              }
+
+              validarToken(token);
+
+            },
+            function() {
+              // Ignora erros normais de leitura.
+            }
+          ).catch(function(erro) {
+
+            mostrarMensagem(
+              'Não foi possível iniciar a câmera. Verifique a permissão de acesso.',
+              'erro'
+            );
+
+          });
+
+        })
+        .catch(function(erro) {
+
+          mostrarMensagem(
+            'Não foi possível acessar a câmera: ' + erro,
+            'erro'
+          );
+
+        });
+
+    }
+
+    // ==================================
+    // EXTRAIR TOKEN DO QR CODE
+    // ==================================
+
+    function extrairToken(conteudo) {
+
+      try {
+
+        const url = new URL(conteudo);
+
+        return url.searchParams.get('token') || '';
+
+      } catch (erro) {
+
+        // Permite também digitar diretamente o token.
+        return String(conteudo).trim();
+
+      }
+
+    }
+
+    // ==================================
+    // VALIDAÇÃO MANUAL
+    // ==================================
+
+    function validarManual() {
+
+      const conteudo = document
+        .getElementById('codigoManual')
+        .value.trim();
+
+      if (!conteudo) {
+        mostrarMensagem(
+          'Digite ou cole o código do ingresso.',
+          'erro'
+        );
+        return;
+      }
+
+      const token = extrairToken(conteudo);
+
+      if (!token) {
+        mostrarMensagem(
+          'Código inválido.',
+          'erro'
+        );
+        return;
+      }
+
+      processando = true;
+
+      validarToken(token);
+
+    }
+
+    // ==================================
+    // IDENTIFICAR PARTICIPANTE
+    // ==================================
+
+    async function validarToken(token) {
+      tokenAtual = token;
+
+      try {
+        const resultado = await chamarAPI({
+          action: 'validar',
+          sessao: sessaoRecepcao,
+          token: token
+        });
+
+        processando = false;
+        if (!resultado || !resultado.valido) {
+          document.getElementById('dadosParticipante').style.display = 'none';
+          mostrarMensagem(resultado && resultado.mensagem ? resultado.mensagem : 'Ingresso inválido.', 'erro');
+          return;
+        }
+
+        document.getElementById('nome').innerText = resultado.nome || '';
+        document.getElementById('identificacao').innerText = resultado.id || '';
+        document.getElementById('evento').innerText = resultado.evento || '';
+
+        const status = document.getElementById('status');
+        const botao = document.getElementById('btnConfirmar');
+
+        if (resultado.status === 'PRESENTE') {
+          status.innerText = 'PRESENÇA JÁ CONFIRMADA';
+          status.className = 'status presente';
+          botao.disabled = true;
+          botao.innerText = 'PRESENÇA JÁ REGISTRADA';
+        } else {
+          status.innerText = 'AGUARDANDO CONFIRMAÇÃO';
+          status.className = 'status pendente';
+          botao.disabled = false;
+          botao.innerText = 'CONFIRMAR PRESENÇA';
+        }
+
+        document.getElementById('dadosParticipante').style.display = 'block';
+        document.getElementById('mensagem').style.display = 'none';
+      } catch (erro) {
+        processando = false;
+        mostrarMensagem('Erro ao consultar ingresso: ' + erro.message, 'erro');
+      }
+    }
+
+    // ==================================
+    // CONFIRMAR PRESENÇA
+    // ==================================
+
+    async function confirmar() {
+      if (!tokenAtual) return;
+
+      const botao = document.getElementById('btnConfirmar');
+      botao.disabled = true;
+      botao.innerText = 'REGISTRANDO...';
+
+      try {
+        const resultado = await chamarAPI({
+          action: 'confirmar',
+          sessao: sessaoRecepcao,
+          token: tokenAtual
+        });
+
+        if (resultado && resultado.sucesso) {
+          document.getElementById('status').innerText = 'PRESENÇA CONFIRMADA';
+          document.getElementById('status').className = 'status presente';
+          botao.innerText = 'PRESENÇA REGISTRADA';
+          mostrarMensagem(resultado.mensagem || 'Presença confirmada com sucesso!', 'sucesso');
+        } else {
+          botao.disabled = false;
+          botao.innerText = 'CONFIRMAR PRESENÇA';
+          mostrarMensagem(resultado && resultado.mensagem ? resultado.mensagem : 'Não foi possível confirmar.', 'erro');
+        }
+      } catch (erro) {
+        botao.disabled = false;
+        botao.innerText = 'CONFIRMAR PRESENÇA';
+        mostrarMensagem('Erro ao registrar presença: ' + erro.message, 'erro');
+      }
+    }
+
+    // ==================================
+    // MENSAGENS
+    // ==================================
+
+    function mostrarMensagem(texto, tipo) {
+
+      const elemento = document.getElementById('mensagem');
+
+      elemento.innerText = texto;
+
+      elemento.className = 'mensagem ' + tipo;
+
+      elemento.style.display = 'block';
+
+    }
+
+    // ==================================
+    // NOVA LEITURA
+    // ==================================
+
+    function novoCheckin() {
+
+      tokenAtual = '';
+      processando = false;
+
+      document.getElementById('codigoManual').value = '';
+
+      document.getElementById('dadosParticipante').style.display = 'none';
+
+      document.getElementById('mensagem').style.display = 'none';
+
+      document.getElementById('btnConfirmar').disabled = false;
+
+      document.getElementById('btnConfirmar').innerText =
+        'CONFIRMAR PRESENÇA';
+
+    }
+
+  </script>
+
+</body>
+</html>
