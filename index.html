@@ -11,162 +11,134 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <style>
-    * {
-      box-sizing: border-box;
+    :root {
+      --verde: #174b36;
+      --verde-escuro: #103927;
+      --verde-claro: #eaf3ed;
+      --dourado: #c9a64b;
+      --texto: #24332b;
+      --cinza: #68766e;
+      --borda: #dce6df;
+      --fundo: #f3f6f3;
     }
 
+    * { box-sizing: border-box; }
+
     body {
-      font-family: Arial, sans-serif;
-      background: #f1f5f2;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(145deg, #e8f0ea 0%, #f7f8f5 55%, #f0eadb 100%);
+      min-height: 100vh;
       margin: 0;
-      padding: 20px;
-      color: #333;
+      padding: 24px 14px;
+      color: var(--texto);
     }
 
     .container {
-      max-width: 480px;
-      margin: 20px auto;
-      background: white;
-      padding: 25px;
-      border-radius: 15px;
-      box-shadow: 0 3px 15px #ccc;
+      width: 100%;
+      max-width: 520px;
+      margin: 18px auto;
+      background: #fff;
+      border: 1px solid rgba(23, 75, 54, .08);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 16px 45px rgba(20, 55, 38, .12);
       text-align: center;
+      overflow: hidden;
     }
 
-    h2 {
-      color: #245b43;
-      margin-bottom: 5px;
-    }
-
-    .subtitulo {
-      color: #777;
-      margin-bottom: 25px;
-    }
+    .cabecalho { margin: -28px -28px 26px; padding: 28px 22px 24px; background: var(--verde); color: #fff; border-bottom: 4px solid var(--dourado); }
+    .marca { width: 62px; height: 62px; margin: 0 auto 13px; display: grid; place-items: center; border: 2px solid var(--dourado); border-radius: 50%; color: #fff; font-size: 23px; font-weight: 800; letter-spacing: -1px; }
+    .cabecalho h1 { margin: 0; font-size: 19px; letter-spacing: 1.5px; }
+    .subtitulo { margin: 7px 0 0; color: #e2ece5; font-size: 13px; letter-spacing: 1.2px; }
+    h2, h3 { color: var(--verde); }
+    h3 { margin: 0 0 9px; font-size: 21px; }
+    p { line-height: 1.5; }
+    .texto-ajuda { color: var(--cinza); margin: 0 0 18px; font-size: 14px; }
+    .secao { text-align: left; margin: 20px 0; }
+    .rotulo { display: block; text-align: left; margin: 0 0 7px; font-size: 13px; font-weight: 700; color: var(--verde); }
 
     input {
+      display: block;
       width: 100%;
-      padding: 14px;
-      margin: 10px 0;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      font-size: 17px;
+      padding: 15px 14px;
+      margin: 9px 0 13px;
+      border: 1px solid #cbd8cf;
+      border-radius: 11px;
+      background: #fbfdfb;
+      color: var(--texto);
+      font-size: 16px;
+      outline: none;
       text-align: center;
     }
+    input:focus { border-color: var(--verde); box-shadow: 0 0 0 3px rgba(23, 75, 54, .11); }
 
     button {
       width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 8px;
-      background: #245b43;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
+      min-height: 50px;
+      padding: 14px 16px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--verde);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .4px;
       cursor: pointer;
       margin-top: 10px;
+      transition: transform .15s ease, background .15s ease;
     }
+    button:active { transform: scale(.99); }
+    button:hover { background: var(--verde-escuro); }
+    button:disabled { background: #9aa79f; cursor: not-allowed; }
+    .secundario { background: #65736a; }
+    .secundario:hover { background: #4f5d54; }
+    #btnConfirmar { background: #237a45; }
+    #btnConfirmar:hover { background: #1b6338; }
 
-    button:disabled {
-      background: #999;
-      cursor: not-allowed;
-    }
+    .painel { display: none; }
+    .cartao-secao { border: 1px solid var(--borda); border-radius: 15px; padding: 17px; margin: 16px 0; background: #fff; text-align: left; }
+    .titulo-secao { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; color: var(--verde); font-size: 16px; font-weight: 800; }
+    .numero-secao { width: 29px; height: 29px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--verde-claro); color: var(--verde); font-size: 13px; }
+    .descricao-secao { color: var(--cinza); font-size: 13px; margin: 0 0 12px; }
+    #reader { width: 100%; margin: 14px auto 4px; overflow: hidden; border-radius: 12px; }
+    #reader video { border-radius: 10px; }
+    hr { border: 0; border-top: 1px solid var(--borda); margin: 22px 0; }
 
-    .secundario {
-      background: #555;
-    }
+    .participante { display: none; background: var(--verde-claro); border: 1px solid #cbded0; padding: 19px; border-radius: 14px; margin-top: 18px; text-align: left; }
+    .participante h3 { text-align: center; font-size: 17px; margin: 0 0 16px; }
+    .dado { margin: 12px 0; line-height: 1.5; overflow-wrap: anywhere; }
+    .status { text-align: center; font-weight: 800; padding: 13px; border-radius: 10px; margin-top: 16px; font-size: 13px; }
+    .pendente { background: #fff1c9; color: #795700; }
+    .presente { background: #d7efdf; color: #155b2e; }
+    .mensagem { margin-top: 15px; font-weight: 700; padding: 13px; border-radius: 10px; display: none; line-height: 1.4; }
+    .erro { background: #fce5e5; color: #8b2424; }
+    .sucesso { background: #d7efdf; color: #155b2e; }
+    .observacao { color: var(--cinza); font-size: 12px; margin: 23px 0 0; }
+    .rodape { margin-top: 17px; color: #87938b; font-size: 11px; }
 
-    .painel {
-      display: none;
-    }
-
-    #reader {
-      width: 100%;
-      margin: 20px auto;
-    }
-
-    .participante {
-      display: none;
-      background: #f1f5f2;
-      border: 1px solid #d4e4d8;
-      padding: 18px;
-      border-radius: 10px;
-      margin-top: 20px;
-      text-align: left;
-    }
-
-    .participante h3 {
-      color: #245b43;
-      text-align: center;
-    }
-
-    .dado {
-      margin: 12px 0;
-      line-height: 1.5;
-    }
-
-    .status {
-      text-align: center;
-      font-weight: bold;
-      padding: 12px;
-      border-radius: 8px;
-      margin-top: 15px;
-    }
-
-    .pendente {
-      background: #fff3cd;
-      color: #856404;
-    }
-
-    .presente {
-      background: #d4edda;
-      color: #155724;
-    }
-
-    .mensagem {
-      margin-top: 15px;
-      font-weight: bold;
-      padding: 12px;
-      border-radius: 8px;
-      display: none;
-    }
-
-    .erro {
-      background: #f8d7da;
-      color: #721c24;
-    }
-
-    .sucesso {
-      background: #d4edda;
-      color: #155724;
-    }
-
-    .observacao {
-      color: #777;
-      font-size: 13px;
-      margin-top: 20px;
-    }
-
-    #btnConfirmar {
-      background: #218838;
+    @media (max-width: 480px) {
+      body { padding: 10px; }
+      .container { margin: 8px auto; padding: 22px 17px; border-radius: 18px; }
+      .cabecalho { margin: -22px -17px 22px; padding: 24px 16px 21px; }
+      .cabecalho h1 { font-size: 17px; }
+      .cartao-secao { padding: 14px; }
     }
   </style>
 </head>
 
 <body>
-
-  <div class="container">
-
-    <h2>PASTORAL DA JUVENTUDE</h2>
-    <p class="subtitulo">PJ CHECK-IN | RECEPÇÃO</p>
+  <main class="container">
+    <header class="cabecalho">
+      <div class="marca" aria-label="Pastoral da Juventude">PJ</div>
+      <h1>PASTORAL DA JUVENTUDE</h1>
+      <p class="subtitulo">PJ CHECK-IN · RECEPÇÃO</p>
+    </header>
 
     <!-- ACESSO POR PIN -->
-
-    <div id="login">
-
+    <section id="login">
       <h3>Acesso da recepção</h3>
-
-      <p>Digite o PIN autorizado para continuar.</p>
-
+      <p class="texto-ajuda">Entre com o PIN autorizado para iniciar o atendimento.</p>
+      <label class="rotulo" for="pin">PIN DE ACESSO</label>
       <input
         type="password"
         id="pin"
@@ -174,85 +146,51 @@
         inputmode="numeric"
         autocomplete="off"
       >
-
-      <button id="btnEntrar" onclick="entrar()">
-        ACESSAR PAINEL
-      </button>
-
-    </div>
+      <button id="btnEntrar" onclick="entrar()">ACESSAR PAINEL</button>
+    </section>
 
     <!-- PAINEL DE CHECK-IN -->
+    <section id="painel" class="painel">
+      <h3>Painel da recepção</h3>
+      <p class="texto-ajuda">Escolha uma das formas de localizar o ingresso do participante.</p>
 
-    <div id="painel" class="painel">
-
-      <h3>Leitor de QR Code</h3>
-
-      <p>Aponte a câmera para o QR Code do participante.</p>
-
-      <div id="reader"></div>
+      <div class="cartao-secao">
+        <div class="titulo-secao"><span class="numero-secao">1</span> Leitor de QR Code</div>
+        <p class="descricao-secao">Aponte a câmera para o QR Code do ingresso.</p>
+        <div id="reader"></div>
+      </div>
 
       <hr>
 
-      <p><strong>Ou digite o código manualmente:</strong></p>
-
-      <input
-        type="text"
-        id="codigoManual"
-        placeholder="Cole o link ou token do ingresso"
-      >
-
-      <button onclick="validarManual()">
-        VALIDAR INGRESSO
-      </button>
+      <div class="cartao-secao">
+        <div class="titulo-secao"><span class="numero-secao">2</span> Validação manual</div>
+        <p class="descricao-secao">Se preferir, digite ou cole o link ou token do ingresso.</p>
+        <label class="rotulo" for="codigoManual">CÓDIGO DO INGRESSO</label>
+        <input
+          type="text"
+          id="codigoManual"
+          placeholder="Cole o link ou token do ingresso"
+        >
+        <button onclick="validarManual()">VALIDAR INGRESSO</button>
+      </div>
 
       <!-- DADOS DO PARTICIPANTE -->
-
       <div id="dadosParticipante" class="participante">
-
         <h3>INGRESSO IDENTIFICADO</h3>
-
-        <div class="dado">
-          <strong>Nome:</strong>
-          <span id="nome"></span>
-        </div>
-
-        <div class="dado">
-          <strong>Identificação:</strong>
-          <span id="identificacao"></span>
-        </div>
-
-        <div class="dado">
-          <strong>Evento:</strong>
-          <span id="evento"></span>
-        </div>
-
+        <div class="dado"><strong>Nome:</strong> <span id="nome"></span></div>
+        <div class="dado"><strong>Identificação:</strong> <span id="identificacao"></span></div>
+        <div class="dado"><strong>Evento:</strong> <span id="evento"></span></div>
         <div id="status" class="status"></div>
-
-        <button
-          id="btnConfirmar"
-          onclick="confirmar()"
-        >
-          CONFIRMAR PRESENÇA
-        </button>
-
+        <button id="btnConfirmar" onclick="confirmar()">CONFIRMAR PRESENÇA</button>
       </div>
 
       <div id="mensagem" class="mensagem"></div>
+      <button class="secundario" onclick="novoCheckin()">NOVA LEITURA</button>
+      <p class="observacao">Sistema de controle de presença da Pastoral da Juventude.</p>
+    </section>
 
-      <button
-        class="secundario"
-        onclick="novoCheckin()"
-      >
-        NOVA LEITURA
-      </button>
-
-      <p class="observacao">
-        Sistema de controle de presença da Pastoral da Juventude.
-      </p>
-
-    </div>
-
-  </div>
+    <footer class="rodape">PASTORAL DA JUVENTUDE · RECEPÇÃO</footer>
+  </main>
 
   <script>
 
