@@ -158,6 +158,9 @@
         <div class="titulo-secao"><span class="numero-secao">1</span> Leitor de QR Code</div>
         <p class="descricao-secao">Aponte a câmera para o QR Code do ingresso.</p>
         <div id="reader"></div>
+        <button id="btnCamera" type="button" onclick="iniciarCamera()">
+  INICIAR CÂMERA
+</button>
       </div>
 
       <hr>
@@ -301,8 +304,7 @@
 
         sessaoRecepcao = resultado.sessao;
         document.getElementById('login').style.display = 'none';
-        document.getElementById('painel').style.display = 'block';
-        iniciarCamera();
+document.getElementById('painel').style.display = 'block';
       } catch (erro) {
         alert('Erro ao verificar o acesso: ' + erro.message);
       } finally {
