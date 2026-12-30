@@ -35,7 +35,7 @@
 
     .container {
       width: 100%;
-      max-width: 520px;
+      max-width: 760px;
       margin: 18px auto;
       background: #fff;
       border: 1px solid rgba(23, 75, 54, .08);
@@ -100,8 +100,24 @@
     .titulo-secao { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; color: var(--verde); font-size: 16px; font-weight: 800; }
     .numero-secao { width: 29px; height: 29px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--verde-claro); color: var(--verde); font-size: 13px; }
     .descricao-secao { color: var(--cinza); font-size: 13px; margin: 0 0 12px; }
-    #reader { width: 100%; margin: 14px auto 4px; overflow: hidden; border-radius: 12px; }
-    #reader video { border-radius: 10px; }
+    #reader {
+      width: 100%;
+      max-width: 100%;
+      margin: 14px auto 4px;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #101713;
+    }
+    #reader video {
+      display: block;
+      width: 100% !important;
+      max-width: 100%;
+      max-height: 65vh;
+      object-fit: cover;
+      border-radius: 12px;
+    }
+    #btnCamera { margin-top: 12px; }
+    #btnCamera:disabled { opacity: .8; }
     hr { border: 0; border-top: 1px solid var(--borda); margin: 22px 0; }
 
     .participante { display: none; background: var(--verde-claro); border: 1px solid #cbded0; padding: 19px; border-radius: 14px; margin-top: 18px; text-align: left; }
@@ -158,7 +174,7 @@
         <div class="titulo-secao"><span class="numero-secao">1</span> Leitor de QR Code</div>
         <p class="descricao-secao">Aponte a câmera para o QR Code do ingresso.</p>
         <div id="reader"></div>
-        <button id="btnCamera" type="button" onclick="iniciarCamera()">
+        <button id="btnCamera" type="button" onclick="acaoCamera()">
   INICIAR CÂMERA
 </button>
       </div>
@@ -200,6 +216,7 @@
     let tokenAtual = '';
     let scanner = null;
     let processando = false;
+    let tokenPendente = '';
 
     // Endereço da API do Google Apps Script.
     const API_URL = 'https://script.google.com/macros/s/AKfycbw_rMKvTarvSTMIoct2M9AaT5hl2_gafETVZoA_ZupLanD155z5YCVcI2R2OdWs5V0h/exec';
@@ -317,9 +334,23 @@ document.getElementById('painel').style.display = 'block';
     // INICIAR CÂMERA
     // ==================================
 
-    function iniciarCamera() {
+    function acaoCamera() {
+      const botao = document.getElementById('btnCamera');
 
-      const elemento = document.getElementById('reader');
+      if (botao.innerText.trim() === 'VALIDAR INGRESSO') {
+        validarLeituraCamera();
+      } else if (botao.innerText.trim() === 'INICIAR CÂMERA') {
+        iniciarCamera();
+      }
+    }
+
+    function iniciarCamera() {
+      const botao = document.getElementById('btnCamera');
+
+      if (scanner) {
+        mostrarMensagem('A câmera já foi iniciada.', 'erro');
+        return;
+      }
 
       if (typeof Html5Qrcode === 'undefined') {
         mostrarMensagem(
@@ -329,16 +360,17 @@ document.getElementById('painel').style.display = 'block';
         return;
       }
 
+      botao.disabled = true;
+      botao.innerText = 'ABRINDO CÂMERA...';
       scanner = new Html5Qrcode('reader');
 
       Html5Qrcode.getCameras()
         .then(function(cameras) {
-
           if (!cameras || cameras.length === 0) {
-            mostrarMensagem(
-              'Nenhuma câmera encontrada no dispositivo.',
-              'erro'
-            );
+            scanner = null;
+            botao.disabled = false;
+            botao.innerText = 'INICIAR CÂMERA';
+            mostrarMensagem('Nenhuma câmera encontrada no dispositivo.', 'erro');
             return;
           }
 
@@ -349,54 +381,68 @@ document.getElementById('painel').style.display = 'block';
           scanner.start(
             camera.id,
             {
-              fps: 10,
-              qrbox: {
-                width: 230,
-                height: 230
+              fps: 12,
+              aspectRatio: 1.333,
+              qrbox: function(largura, altura) {
+                const lado = Math.floor(Math.min(largura, altura) * 0.78);
+                const tamanho = Math.min(lado, 360);
+                return { width: tamanho, height: tamanho };
               }
             },
             function(textoLido) {
-
-              if (processando) return;
-
-              processando = true;
+              if (processando || tokenPendente) return;
 
               const token = extrairToken(textoLido);
-
               if (!token) {
-                processando = false;
-                mostrarMensagem(
-                  'QR Code não reconhecido.',
-                  'erro'
-                );
+                mostrarMensagem('QR Code não reconhecido.', 'erro');
                 return;
               }
 
-              validarToken(token);
+              tokenPendente = token;
+              processando = true;
+              botao.disabled = false;
+              botao.innerText = 'VALIDAR INGRESSO';
+              mostrarMensagem('QR Code lido. Toque em VALIDAR INGRESSO.', 'sucesso');
 
+              if (scanner) {
+                scanner.stop()
+                  .then(function() { scanner = null; })
+                  .catch(function() { scanner = null; });
+              }
             },
             function() {
               // Ignora erros normais de leitura.
             }
-          ).catch(function(erro) {
-
+          ).then(function() {
+            botao.disabled = true;
+            botao.innerText = 'AGUARDANDO QR CODE...';
+          }).catch(function() {
+            scanner = null;
+            botao.disabled = false;
+            botao.innerText = 'INICIAR CÂMERA';
             mostrarMensagem(
               'Não foi possível iniciar a câmera. Verifique a permissão de acesso.',
               'erro'
             );
-
           });
-
         })
         .catch(function(erro) {
-
-          mostrarMensagem(
-            'Não foi possível acessar a câmera: ' + erro,
-            'erro'
-          );
-
+          scanner = null;
+          botao.disabled = false;
+          botao.innerText = 'INICIAR CÂMERA';
+          mostrarMensagem('Não foi possível acessar a câmera: ' + erro, 'erro');
         });
+    }
 
+    function validarLeituraCamera() {
+      if (!tokenPendente) {
+        mostrarMensagem('Aponte a câmera para o QR Code do ingresso.', 'erro');
+        return;
+      }
+
+      const token = tokenPendente;
+      tokenPendente = '';
+      validarToken(token);
     }
 
     // ==================================
@@ -448,6 +494,7 @@ document.getElementById('painel').style.display = 'block';
         return;
       }
 
+      tokenPendente = '';
       processando = true;
 
       validarToken(token);
@@ -469,6 +516,9 @@ document.getElementById('painel').style.display = 'block';
         });
 
         processando = false;
+        const botaoCamera = document.getElementById('btnCamera');
+        botaoCamera.disabled = false;
+        botaoCamera.innerText = 'INICIAR CÂMERA';
         if (!resultado || !resultado.valido) {
           document.getElementById('dadosParticipante').style.display = 'none';
           mostrarMensagem(resultado && resultado.mensagem ? resultado.mensagem : 'Ingresso inválido.', 'erro');
@@ -498,6 +548,9 @@ document.getElementById('painel').style.display = 'block';
         document.getElementById('mensagem').style.display = 'none';
       } catch (erro) {
         processando = false;
+        const botaoCamera = document.getElementById('btnCamera');
+        botaoCamera.disabled = false;
+        botaoCamera.innerText = 'INICIAR CÂMERA';
         mostrarMensagem('Erro ao consultar ingresso: ' + erro.message, 'erro');
       }
     }
@@ -560,7 +613,12 @@ document.getElementById('painel').style.display = 'block';
     function novoCheckin() {
 
       tokenAtual = '';
+      tokenPendente = '';
       processando = false;
+
+      const botaoCamera = document.getElementById('btnCamera');
+      botaoCamera.disabled = false;
+      botaoCamera.innerText = 'INICIAR CÂMERA';
 
       document.getElementById('codigoManual').value = '';
 
